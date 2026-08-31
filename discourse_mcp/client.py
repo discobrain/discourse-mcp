@@ -22,6 +22,8 @@ TOPIC_NOTIFICATION_LEVELS = {"muted": 0, "regular": 1, "tracking": 2, "watching"
 LIKE_POST_ACTION_ID = 2
 
 
+_MAX_BACKOFF = 120.0  # cap the 429 backoff; a multi-hour wait (new-user cap) fails fast
+
 def _retry_after(detail: str, headers) -> float:
     """Seconds to wait after a 429, from Discourse's JSON (`extras.wait_seconds`)
     or the `Retry-After` header, with a small buffer."""
@@ -63,8 +65,12 @@ class Discourse:
             except urllib.error.HTTPError as e:
                 detail = e.read().decode(errors="replace")
                 if e.code == 429 and attempt < _MAX_RETRIES:
-                    time.sleep(_retry_after(detail, e.headers))
-                    continue
+                    wait = _retry_after(detail, e.headers)
+                    if wait <= _MAX_BACKOFF:
+                        time.sleep(wait)
+                        continue
+                    # else: wait window too large (a new user's daily reply cap is
+                    # hours) — fall through and raise instead of blocking for hours.
                 raise RuntimeError(f"{method} {path} -> HTTP {e.code}: {detail}") from None
             except urllib.error.URLError as e:
                 raise RuntimeError(f"{method} {path} -> {e.reason}") from None
