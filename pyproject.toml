@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "discourse-mcp"
+version = "0.1.0"
+description = "A Python (stdlib-only) MCP stdio server giving an AI agent forum tools on a single Discourse site — a focused fork of @discourse/mcp"
+requires-python = ">=3.11"
+dependencies = []              # stdlib only; talks to Discourse over urllib, speaks MCP over stdio
+
+[project.scripts]
+"discourse-mcp" = "discourse_mcp.__main__:main"
+
+[tool.setuptools]
+packages = ["discourse_mcp"]
